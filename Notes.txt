@@ -1,0 +1,12 @@
+Game Concept
+ - Player open cards 1 by 1
+ - Cards turn down as dungeon events
+ - Player has stats
+ - Each thing has rarity
+
+Events
+ - Battle
+ - Shop
+ - Fountain (Heals)
+ - Lucky Events (Gain something)
+ - Challenge (mini-games)
