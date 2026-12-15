@@ -22,6 +22,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::resource('characters', \App\Http\Controllers\CharacterController::class);
+    Route::resource('players', \App\Http\Controllers\PlayerController::class);
+    Route::resource('events', \App\Http\Controllers\EventController::class);
+    Route::resource('floors', \App\Http\Controllers\FloorController::class);
 });
 
 require __DIR__.'/auth.php';

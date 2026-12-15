@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Character extends Model
+{
+    //
+    protected $table = 'characters';
+
+    protected $fillable = [
+        'name',
+        'description',
+        'stats',
+        'images',
+    ];
+
+    protected $casts = [
+        'stats' => 'array',
+        'images' => 'array',
+    ];
+}
