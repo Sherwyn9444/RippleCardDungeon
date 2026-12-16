@@ -24,6 +24,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::get('/admin/character', function () { return Inertia::render('Admin/Characters/Dashboard'); })->name('admin.character');
+    Route::get('/admin/event', function () { return Inertia::render('Admin/Events/Dashboard'); })->name('admin.event');
+
+
     Route::resource('characters', \App\Http\Controllers\CharacterController::class);
     Route::resource('players', \App\Http\Controllers\PlayerController::class);
     Route::resource('events', \App\Http\Controllers\EventController::class);

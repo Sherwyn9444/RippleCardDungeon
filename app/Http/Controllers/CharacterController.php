@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Character;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class CharacterController extends Controller
 {
@@ -15,75 +17,138 @@ class CharacterController extends Controller
 
     public function store(Request $request)
     {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'stats' => 'nullable|json',
+            'new_images' => 'nullable|array',
+            'new_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        $uploadedImages = [];
+
         try {
-            DB::beginTransaction();
+            $images = [];
 
-            $request->merge(['created_by' => auth()->id()]);
-            $temp = Character::create($request->post());
+            if ($request->hasFile('new_images')) {
+                foreach ($request->file('new_images') as $image) {
+                    $path = $image->store('characters', 'public');
 
-            DB::commit();
+                    $images[] = $path;
+                    $uploadedImages[] = $path;
+                }
+            }
+
+            $character = DB::transaction(function () use ($validated, $images) {
+                return Character::create([
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'stats' => json_decode($validated['stats'] ?? '{}', true),
+                    'images' => $images,
+                ]);
+            });
 
             return response()->json([
                 'success' => true,
-                'message' => 'Image  temp created successfully',
-                'data'    => $temp,
+                'message' => 'Character created successfully.',
+                'data' => $character,
             ], 201);
 
         } catch (\Throwable $th) {
-            DB::rollBack();
+            foreach ($uploadedImages as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            report($th);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create Image  temp',
-                'error'   => $th->getMessage(),
+                'message' => 'Failed to create character.',
             ], 500);
         }
     }
 
     public function show($id)
     {
-        try {
-            $temp = Character::firstOrCreate(
-                [
-                    'story_id' => $id,
-                    'created_by' => auth()->id(),
-                ]
-            );
+        $character = Character::findOrFail($id);
 
-            return response()->json($temp, 200);
-
-        } catch (\Throwable $th) {
-            dd($th);
-            return response()->json([
-                'success' => false,
-                'message' => 'Image  temp not found',
-            ], 404);
-        }
+        return response()->json($character, 200);
     }
 
     public function update(Request $request, $id)
     {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'stats' => 'nullable|json',
+            'images' => 'nullable|array',
+            'images.*' => 'string',
+            'new_images' => 'nullable|array',
+            'new_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        $uploadedImages = [];
+
         try {
-            DB::beginTransaction();
+            $character = Character::findOrFail($id);
 
-            $temp = Character::findOrFail($id);
-            $temp->update($request->post());
+            $oldImages = $character->images ?? [];
 
-            DB::commit();
+            // Keep only existing images submitted by Vue.
+            $keptImages = $validated['images'] ?? [];
+
+            // Prevent users from retaining arbitrary paths.
+            $keptImages = array_values(array_intersect(
+                $oldImages,
+                $keptImages
+            ));
+
+            // Upload new images.
+            if ($request->hasFile('new_images')) {
+                foreach ($request->file('new_images') as $image) {
+                    $path = $image->store('characters', 'public');
+
+                    $keptImages[] = $path;
+                    $uploadedImages[] = $path;
+                }
+            }
+
+            DB::transaction(function () use (
+                $character,
+                $validated,
+                $keptImages
+            ) {
+                $character->update([
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'stats' => json_decode($validated['stats'] ?? '{}', true),
+                    'images' => $keptImages,
+                ]);
+            });
+
+            // Delete images removed by the user.
+            $removedImages = array_diff($oldImages, $keptImages);
+
+            foreach ($removedImages as $path) {
+                Storage::disk('public')->delete($path);
+            }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Image  temp updated successfully',
-                'data'    => $temp,
+                'message' => 'Character updated successfully.',
+                'data' => $character->fresh(),
             ], 200);
 
         } catch (\Throwable $th) {
-            DB::rollBack();
+            foreach ($uploadedImages as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            report($th);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update Image  temp',
-                'error'   => $th->getMessage(),
+                'message' => 'Failed to update character.',
             ], 500);
         }
     }
@@ -91,25 +156,27 @@ class CharacterController extends Controller
     public function destroy($id)
     {
         try {
-            DB::beginTransaction();
+            $character = Character::findOrFail($id);
 
-            $temp = Character::findOrFail($id);
-            $temp->delete();
+            DB::transaction(function () use ($character) {
+                $character->delete();
+            });
 
-            DB::commit();
+            foreach ($character->images ?? [] as $path) {
+                Storage::disk('public')->delete($path);
+            }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Image  temp deleted successfully',
+                'message' => 'Character deleted successfully.',
             ], 200);
 
         } catch (\Throwable $th) {
-            DB::rollBack();
+            report($th);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to delete Image  temp',
-                'error'   => $th->getMessage(),
+                'message' => 'Failed to delete character.',
             ], 500);
         }
     }
