@@ -32,7 +32,6 @@ const nextFloor = (n = 4) => {
 
 const openEvent = (event) => {
     if (!event.revealed || event.completed) return;
-    console.log(event);
     selectedEvent.value = event;
     showEvent.value = true;
 };
@@ -42,6 +41,7 @@ const revealEvent = (event) => {
 
     if (!event.revealed) {
         event.revealed = true;
+        openEvent(event);
         return;
     }
 
@@ -49,18 +49,18 @@ const revealEvent = (event) => {
 };
 
 const handleComplete = (result) => {
-    console.log('Event result:', result);
-
     if (selectedEvent.value) {
         selectedEvent.value.completed = true;
+        selectedEvent.value.event_name = result.name;
     }
 
     showEvent.value = false;
 };
 
-const handleClose = () => {
+const handleClose = (result) => {
     if (selectedEvent.value) {
         selectedEvent.value.completed = true;
+        selectedEvent.value.event_name = result.name;
     }
     showEvent.value = false;
 };
@@ -114,7 +114,7 @@ onMounted(() => {
 
                                 <!-- Revealed -->
                                 <div
-                                    v-else-if="!event.completed"
+                                    
                                     class="h-full flex flex-col items-center justify-center pa-4"
                                 >
                                     <v-icon size="40" color="primary">
@@ -122,22 +122,23 @@ onMounted(() => {
                                     </v-icon>
 
                                     <div class="mt-3 font-bold text-center">
-                                        {{ event.title ?? event.name }}
+                                        {{ event.event_name }}
                                     </div>
 
-                                    <div class="text-caption text-grey mt-2">
-                                        Click to open
+                                    <div class="text-caption text-grey mt-2" v-if="event.completed">
+                                        <v-icon size="24" color="success">mdi-check-circle</v-icon>
+                                        Completed
                                     </div>
                                 </div>
 
                                 <!-- Completed -->
-                                <div
+                                <!-- <div
                                     v-else
                                     class="h-full flex flex-col items-center justify-center bg-grey-lighten-3"
                                 >
                                     <v-icon size="48" color="success">mdi-check-circle</v-icon>
                                     <div class="mt-2 font-weight-bold">Completed</div>
-                                </div>
+                                </div> -->
                             </v-card>
                         </div>
                     </div>

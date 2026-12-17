@@ -8,8 +8,9 @@ const emits = defineEmits(['close', 'complete']);
 
 const drink = () => {
     emits('complete', {
+        name: 'Dried Fountain',
         type: 'heal',
-        amount: 20,
+        amount: 0,
     });
 };
 </script>
@@ -31,7 +32,7 @@ const drink = () => {
     </v-card-text>
 
     <v-card-actions>
-        <v-btn @click="emits('close')">
+        <v-btn @click="emits('close', { name: 'Dried Fountain' })">
             Leave
         </v-btn>
 
