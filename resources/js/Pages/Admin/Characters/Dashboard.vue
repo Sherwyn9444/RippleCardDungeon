@@ -50,6 +50,17 @@ const dataHeaders = ref([
     {
         title: 'Stats',
         key: 'stats',
+        value: (item) => {
+            try {
+                const stats = JSON.parse(item.stats || '{}');
+
+                return Object.entries(stats)
+                    .map(([key, val]) => `${key}: ${val}`)
+                    .join(', ');
+            } catch (error) {
+                return '';
+            }
+        },
         width: '200px'
     },
     {
@@ -108,7 +119,7 @@ const addData = async () => {
     try {
         const isEdit = !!dialogForm.value.id;
         const id = dialogForm.value.id;
-
+        console.log(dialogForm.value);
         const formData = prepareFormData(dialogForm.value);
 
         let response;

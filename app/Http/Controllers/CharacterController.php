@@ -38,7 +38,7 @@ class CharacterController extends Controller
                     $uploadedImages[] = $path;
                 }
             }
-
+            
             $character = DB::transaction(function () use ($validated, $images) {
                 return Character::create([
                     'name' => $validated['name'],

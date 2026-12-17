@@ -37,12 +37,23 @@ watch(baseShow, (value) => {
 
 watch(baseShow, (show) => {
     if (show) {
-        statsList.value = Object.entries(baseForm.value.stats || {}).map(
-            ([key, value]) => ({
-                key,
-                value,
-            })
-        );
+        try {
+            const stats = typeof baseForm.value.stats === 'string'
+                ? JSON.parse(baseForm.value.stats || '{}')
+                : baseForm.value.stats || {};
+
+            statsList.value = Object.entries(stats).map(
+                ([key, value]) => ({
+                    key,
+                    value,
+                })
+            );
+        } catch (error) {
+            statsList.value = [];
+        }
+
+        baseForm.value.images ??= {};
+        initializeImages();
     }
 });
 
@@ -68,7 +79,7 @@ const updateStats = () => {
         }
     });
 
-    baseForm.value.stats = stats;
+    baseForm.value.stats = JSON.stringify(stats);
 };
 
 // Images
@@ -102,7 +113,8 @@ const removeImage = (index) => {
 const submitForm = async () => {
     if (!validForm.value) return;
 
-    baseForm.value.stats = { ...baseForm.value.stats };
+    // baseForm.value.stats = statsList.value;
+    updateStats();
 
     // Existing image paths
     baseForm.value.images = imagePreviews.value
