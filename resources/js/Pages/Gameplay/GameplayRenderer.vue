@@ -72,6 +72,12 @@ const currentComponent = computed(() => {
                     </ul>
                 </div>
             </v-card-text>
+
+            <v-card-actions>
+                <v-btn @click="emits('close', { name: 'Nothing...' })">
+                    Leave
+                </v-btn>
+            </v-card-actions>
         </v-card>
     </v-dialog>
 </template>
