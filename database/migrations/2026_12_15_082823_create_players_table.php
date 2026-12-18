@@ -16,6 +16,12 @@ return new class extends Migration
             $table->string('name')->nullable();
             $table->longText('description')->nullable();
             $table->json('stats')->nullable();
+            $table->json('skills')->nullable();
+            $table->json('buffs')->nullable();
+            $table->json('debuffs')->nullable();
+            $table->json('magics')->nullable();
+            $table->json('curses')->nullable();
+            $table->json('images')->nullable();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->timestamps();
         });

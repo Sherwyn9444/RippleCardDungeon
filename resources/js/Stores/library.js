@@ -10,10 +10,14 @@ export const useLibraryStore = defineStore('library', () => {
     const events = useFetch('/events');
     const floors = useFetch('/floors');
 
+    const users = useFetch('/users');
+
     return { 
         characters,
         players,
         events,
         floors,
+        
+        users,
     }
 })

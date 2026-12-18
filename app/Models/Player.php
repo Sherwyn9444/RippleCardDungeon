@@ -13,10 +13,22 @@ class Player extends Model
         'name',
         'description',
         'stats',
+        'skills',
+        'images',
+        'buffs',
+        'debuffs',
+        'magics',
+        'curses',
         'user_id',
     ];
 
     protected $casts = [
         'stats' => 'array',
+        'skills' => 'array',
+        'buffs' => 'array',
+        'debuffs' => 'array',
+        'magics' => 'array',
+        'curses' => 'array',
+        'images' => 'array',
     ];
 }

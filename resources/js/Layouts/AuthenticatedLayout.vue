@@ -18,8 +18,9 @@ initializeStores();
 const sidebar = useSidebarStore();
 
 const libraries = [
-    { id: 1, name: 'Characters', route: 'admin.character', icon: 'mdi-account-box' },
-    { id: 2, name: 'Event', route: 'admin.event', icon: 'mdi-image-filter-hdr-outline' },
+    { id: 1, name: 'Users', route: 'admin.users', icon: 'mdi-account-box' },
+    { id: 2, name: 'Characters', route: 'admin.character', icon: 'mdi-account-box' },
+    { id: 3, name: 'Event', route: 'admin.event', icon: 'mdi-image-filter-hdr-outline' },
 ];
 
 const logout = () => {
@@ -63,10 +64,10 @@ const logout = () => {
             <v-list-item-title>Story</v-list-item-title>
         </v-list-item> -->
 
-        <v-list-group value="Libraries">
+        <v-list-group value="Admin">
           <template #activator="{ props }">
             <v-list-item v-bind="props" prepend-icon="mdi-bookshelf">
-              <v-list-item-title>Libraries</v-list-item-title>
+              <v-list-item-title>Admin</v-list-item-title>
             </v-list-item>
           </template>
 
