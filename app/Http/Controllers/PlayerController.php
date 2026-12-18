@@ -43,14 +43,8 @@ class PlayerController extends Controller
     public function show($id)
     {
         try {
-            $temp = Player::firstOrCreate(
-                [
-                    'story_id' => $id,
-                    'created_by' => auth()->id(),
-                ]
-            );
-
-            return response()->json($temp, 200);
+            $temp = Player::where('user_id', $id)->first();
+            return $temp;
 
         } catch (\Throwable $th) {
             dd($th);

@@ -10,6 +10,7 @@ const activities = {
     prayer: () => {
         emits('complete', {
             name: 'Goddess Festival - Divine Prayer',
+            description: 'Offer a prayer to the goddess and receive her divine blessing. Restore 50 HP and cleanse negative effects.',
             type: 'heal',
             amount: 50,
             additional: ['cleanse'],
@@ -19,6 +20,7 @@ const activities = {
     protection: () => {
         emits('complete', {
             name: 'Goddess Festival - Divine Protection',
+            description: 'Seek the goddess’s protection and receive a divine defensive blessing that strengthens your defenses.',
             type: 'buff',
             amount: 1,
             additional: ['defense'],
@@ -28,6 +30,7 @@ const activities = {
     offering: () => {
         emits('complete', {
             name: 'Goddess Festival - Sacred Offering',
+            description: 'Present a sacred offering to the goddess in hopes of receiving her favor. Gain one random divine blessing.',
             type: 'buff',
             amount: 1,
             additional: ['random_blessing'],

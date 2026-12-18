@@ -10,6 +10,7 @@ const activities = {
     drink: () => {
         emits('complete', {
             name: 'Cursed Fountain - Drink',
+            description: 'Drink from the mysterious cursed fountain to restore 20 HP, but the corrupted water will inflict a curse upon you.',
             type: 'heal',
             amount: 20,
             additional: ['curse'],
@@ -19,9 +20,10 @@ const activities = {
     purify: () => {
         emits('complete', {
             name: 'Cursed Fountain - Purify',
-            type: 'cleanse',
+            description: 'Perform a purification ritual at the fountain to remove curses and cleanse your corrupted soul.',
+            type: '',
             amount: 1,
-            additional: [],
+            additional: ['cleanse'],
         });
     },
 };

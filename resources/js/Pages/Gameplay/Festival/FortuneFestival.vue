@@ -13,21 +13,25 @@ const activities = {
                 type: 'gold',
                 amount: 100,
                 additional: [],
+                description: 'Receive 100 gold coins as a lucky reward.',
             },
             {
                 type: 'heal',
                 amount: 40,
                 additional: [],
+                description: 'Restore 40 HP through a blessing of fortune.',
             },
             {
                 type: 'damage',
                 amount: 20,
                 additional: [],
+                description: 'Unlucky! Lose 20 HP due to a mysterious misfortune.',
             },
             {
                 type: 'item',
                 amount: 1,
                 additional: ['random_item'],
+                description: 'Receive one random item from the festival.',
             },
         ];
 
@@ -50,21 +54,25 @@ const activities = {
             reward = {
                 type: 'gold',
                 amount: 500,
+                description: 'Jackpot! Win a massive reward of 500 gold.',
             };
         } else if (roll < 0.35) {
             reward = {
                 type: 'gold',
                 amount: 150,
+                description: 'A lucky spin rewards you with 150 gold.',
             };
         } else if (roll < 0.65) {
             reward = {
                 type: 'gold',
                 amount: 50,
+                description: 'Your spin grants you 50 gold.',
             };
         } else {
             reward = {
                 type: 'damage',
                 amount: 30,
+                description: 'Bad luck! The wheel deals 30 damage to you.',
             };
         }
 
@@ -81,6 +89,7 @@ const activities = {
             type: 'buff',
             amount: 1,
             additional: ['luck'],
+            description: 'Receive a lucky charm that grants the Luck buff.',
         });
     },
 };

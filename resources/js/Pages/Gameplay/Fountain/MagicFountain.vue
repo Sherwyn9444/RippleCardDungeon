@@ -10,6 +10,7 @@ const activities = {
     drink: () => {
         emits('complete', {
             name: 'Magic Fountain - Drink',
+            description: 'Drink the enchanted water of the Magic Fountain to restore 20 HP and cleanse negative status effects.',
             type: 'heal',
             amount: 20,
             additional: ['cleanse'],
@@ -22,21 +23,25 @@ const activities = {
                 type: 'gold',
                 amount: 100,
                 additional: [],
+                description: 'Your wish is granted! Receive 100 gold as a gift from the fountain.',
             },
             {
                 type: 'heal',
                 amount: 50,
                 additional: [],
+                description: 'The fountain blesses you with renewed vitality, restoring 50 HP.',
             },
             {
                 type: 'buff',
                 amount: 1,
                 additional: ['random_blessing'],
+                description: 'A magical blessing is bestowed upon you. Receive one random beneficial buff.',
             },
             {
                 type: 'item',
                 amount: 1,
                 additional: ['random_item'],
+                description: 'Your wish manifests into reality! Receive one random item from the fountain.',
             },
         ];
 

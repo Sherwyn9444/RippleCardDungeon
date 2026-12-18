@@ -12,6 +12,7 @@ const activities = {
 
         emits('complete', {
             name: 'Magic Festival - Magic Lottery',
+            description: 'Try your luck in the magical lottery and win a random amount of gold between 50 and 149.',
             type: 'gold',
             amount: gold,
             additional: [],
@@ -21,6 +22,7 @@ const activities = {
     blessing: () => {
         emits('complete', {
             name: 'Magic Festival - Arcane Blessing',
+            description: 'Receive an ancient arcane blessing that enhances your magical abilities.',
             type: 'buff',
             amount: 1,
             additional: ['magic'],
@@ -30,6 +32,7 @@ const activities = {
     fountain: () => {
         emits('complete', {
             name: 'Magic Festival - Arcane Fountain',
+            description: 'Drink from the enchanted fountain to restore 30 HP and cleanse negative status effects.',
             type: 'heal',
             amount: 30,
             additional: ['cleanse'],

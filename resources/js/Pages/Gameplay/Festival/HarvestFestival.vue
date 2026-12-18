@@ -10,6 +10,7 @@ const activities = {
     feast: () => {
         emits('complete', {
             name: 'Harvest Festival - Harvest Feast',
+            description: 'Enjoy a hearty feast made from freshly harvested crops. Restore 40 HP and regain your strength.',
             type: 'heal',
             amount: 40,
             additional: [],
@@ -19,6 +20,7 @@ const activities = {
     apple: () => {
         emits('complete', {
             name: 'Harvest Festival - Golden Apple',
+            description: 'Receive a rare golden apple, a precious fruit said to hold the blessings of the harvest.',
             type: 'item',
             amount: 1,
             additional: ['golden_apple'],
@@ -30,6 +32,7 @@ const activities = {
 
         emits('complete', {
             name: 'Harvest Festival - Lucky Harvest',
+            description: 'Gather the fruits of your labor and discover a random amount of gold between 30 and 99.',
             type: 'gold',
             amount: gold,
             additional: [],

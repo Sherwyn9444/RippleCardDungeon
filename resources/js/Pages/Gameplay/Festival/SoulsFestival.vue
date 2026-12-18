@@ -10,6 +10,7 @@ const activities = {
     offering: () => {
         emits('complete', {
             name: 'Souls Festival - Soul Offering',
+            description: 'Offer a portion of your life force to the wandering souls. Sacrifice 20 HP in exchange for a mysterious gold reward.',
             type: 'damage',
             amount: 20,
             additional: ['gold_reward'],
@@ -22,21 +23,25 @@ const activities = {
                 type: 'heal',
                 amount: 30,
                 additional: [],
+                description: 'The spirits grant you a healing blessing, restoring 30 HP.',
             },
             {
                 type: 'damage',
                 amount: 40,
                 additional: ['curse'],
+                description: 'A vengeful spirit attacks you, dealing 40 damage and inflicting a curse.',
             },
             {
                 type: 'gold',
                 amount: 100,
                 additional: [],
+                description: 'A friendly spirit rewards you with 100 gold.',
             },
             {
                 type: 'buff',
                 amount: 1,
                 additional: ['soul_power'],
+                description: 'A benevolent spirit shares its power, granting you Soul Power.',
             },
         ];
 
@@ -53,6 +58,7 @@ const activities = {
     lantern: () => {
         emits('complete', {
             name: 'Souls Festival - Cursed Lantern',
+            description: 'Light an ancient lantern to awaken forbidden spiritual energy. Gain Soul Power, but become afflicted with a curse.',
             type: 'buff',
             amount: 1,
             additional: ['soul_power', 'curse'],

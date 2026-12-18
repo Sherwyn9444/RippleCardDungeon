@@ -10,6 +10,7 @@ const activities = {
     fill: () => {
         emits('complete', {
             name: 'Dried Fountain - Fill',
+            description: 'Restore the dried fountain by replenishing its water supply. Bring the ancient fountain back to life for future use.',
             type: 'restore',
             amount: 1,
             additional: ['fountain'],
@@ -19,9 +20,10 @@ const activities = {
     drink: () => {
         emits('complete', {
             name: 'Dried Fountain - Fill & Drink',
+            description: 'Replenish the dried fountain and drink its refreshing water to restore 20 HP.',
             type: 'heal',
             amount: 20,
-            additional: [],
+            additional: ['lose_water','cleanse'],
         });
     },
 };
