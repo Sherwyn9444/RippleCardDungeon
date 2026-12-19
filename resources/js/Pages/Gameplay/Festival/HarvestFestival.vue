@@ -22,8 +22,7 @@ const activities = {
             name: 'Harvest Festival - Golden Apple',
             description: 'Receive a rare golden apple, a precious fruit said to hold the blessings of the harvest.',
             type: 'item',
-            amount: 1,
-            additional: ['golden_apple'],
+            amount: ['golden_apple'],
         });
     },
 

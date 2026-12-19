@@ -24,8 +24,8 @@ const activities = {
             name: 'Magic Festival - Arcane Blessing',
             description: 'Receive an ancient arcane blessing that enhances your magical abilities.',
             type: 'buff',
-            amount: 1,
-            additional: ['magic'],
+            buff: ['magic'],
+            amount: 7,
         });
     },
 

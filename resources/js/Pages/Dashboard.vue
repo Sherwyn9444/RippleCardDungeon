@@ -2,6 +2,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLibraryStore } from '@/Stores/library';
+import { usePlayerStore } from '@/Stores/player';
 import { Head, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
 import GameplayRenderer from './Gameplay/GameplayRenderer.vue';
@@ -12,6 +13,7 @@ import axios from 'axios';
 
 const page = usePage();
 const library = useLibraryStore();
+const playerLibrary = usePlayerStore();
 const events = library.events;
 const players = library.players;
 const floor = ref([]);
@@ -25,9 +27,120 @@ const showCharacterSelector = computed(() =>
 const player = ref({
     hp: 100,
     gold: 0,
+    stats: {},
+    skills: [],
     buffs: [],
+    debuffs: [],
+    magics: [],
+    curses: [],
     items: [],
 });
+
+const statIcons = {
+    health: 'mdi-heart',
+    'max health': 'mdi-heart-plus',
+    damage: 'mdi-sword',
+    ability: 'mdi-auto-fix',
+    dodge: 'mdi-run-fast',
+    critical: 'mdi-target',
+    block: 'mdi-shield',
+    magic: 'mdi-creation',
+    gold: 'mdi-gold',
+    xp: 'mdi-star',
+    faith: 'mdi-hands-pray',
+    luck: 'mdi-clover',
+};
+
+const statusIcons = {
+    buffs: 'mdi-arrow-up-bold-circle-outline',
+    debuffs: 'mdi-arrow-down-bold-circle-outline',
+    curses: 'mdi-skull-outline',
+};
+
+const playerDetailSections = computed(() => {
+    const toEntries = (value) => {
+        if (Array.isArray(value)) {
+            return value.map((item, index) => [index, item]);
+        }
+
+        if (value && typeof value === 'object') {
+            return Object.entries(value);
+        }
+
+        return [];
+    };
+
+    const sections = [
+        { key: 'stats', title: 'Stats', icon: 'mdi-chart-box-outline' },
+        { key: 'skills', title: 'Skills', icon: 'mdi-lightning-bolt-outline' },
+        { key: 'buffs', title: 'Buffs', icon: 'mdi-arrow-up-bold-circle-outline' },
+        { key: 'debuffs', title: 'Debuffs', icon: 'mdi-arrow-down-bold-circle-outline' },
+        { key: 'magics', title: 'Magics', icon: 'mdi-auto-fix' },
+        { key: 'curses', title: 'Curses', icon: 'mdi-skull-outline' },
+    ];
+
+    return sections.map((section) => {
+        const entries = toEntries(player.value[section.key]).map(([key, item], index) => {
+            const isStatusEffect = ['buffs', 'debuffs', 'curses'].includes(section.key);
+
+            if (isStatusEffect) {
+                const effect = item && typeof item === 'object' ? item : {};
+                const title = effect.name || effect.title || effect.label || effect.type || String(item ?? key);
+                const effectIcon = typeof effect.icon === 'string' && effect.icon
+                    ? (effect.icon.startsWith('mdi-') ? effect.icon : `mdi-${effect.icon}`)
+                    : statusIcons[section.key];
+                const details = Object.entries(effect)
+                    .filter(([name, value]) => !['name', 'title', 'label', 'icon'].includes(name) && value !== null && value !== '')
+                    .map(([name, value]) => `${name}: ${typeof value === 'object' ? JSON.stringify(value) : value}`);
+
+                return {
+                    title,
+                    icon: effectIcon,
+                    duration: effect.duration ?? effect.turns ?? (section.key === 'curses' ? '∞' : '—'),
+                    details,
+                    compact: true,
+                };
+            }
+
+            if (section.key === 'stats') {
+                return {
+                    title: key,
+                    icon: statIcons[String(key).toLowerCase()] || 'mdi-chart-box-outline',
+                    details: [`Value: ${item}`],
+                };
+            }
+
+            if (!item || typeof item !== 'object') {
+                const title = String(item ?? key);
+                return { title, details: [] };
+            }
+
+            const title = item.name || item.title || item.label || item.type || `${section.title.slice(0, -1)} ${index + 1}`;
+            const details = Object.entries(item)
+                .filter(([name, value]) => !['name', 'title', 'label', 'type'].includes(name) && value !== null && value !== '')
+                .map(([name, value]) => `${name}: ${typeof value === 'object' ? JSON.stringify(value) : value}`);
+
+            return { title, details };
+        });
+
+        return {
+            ...section,
+            entries: entries.length
+                ? entries
+                : [{ title: 'None', details: [`No ${section.title.toLowerCase()} available yet.`] }],
+        };
+    });
+});
+
+const activePlayerDetailsKey = ref(null);
+const activePlayerDetails = computed(() =>
+    playerDetailSections.value.find(section => section.key === activePlayerDetailsKey.value)
+);
+
+const togglePlayerDetails = (key) => {
+    activePlayerDetailsKey.value =
+        activePlayerDetailsKey.value === key ? null : key;
+};
 
 const gridSize = ref(2);
 
@@ -90,7 +203,7 @@ const handleComplete = async(result) => {
 
     showEvent.value = false;
 
-    completeEvent(player.value, result);
+    completeEvent(result);
 
     await sw.fire({
         title: result.name,
@@ -127,6 +240,11 @@ const normalizeRuntimePlayer = (savedPlayer, character = null) => {
         max_hp: maxHp,
         gold: Number(stats.Gold ?? stats.gold ?? 0),
         buffs: savedPlayer.buffs || [],
+        stats,
+        skills: savedPlayer.skills || [],
+        debuffs: savedPlayer.debuffs || [],
+        magics: savedPlayer.magics || [],
+        curses: savedPlayer.curses || [],
         items: savedPlayer.items || [],
     };
 };
@@ -169,23 +287,19 @@ const handleCharacterSelect = async (character) => {
     }
 };
 
-onMounted(async() => {
+const savedPlayer = computed(() => playerLibrary.data);
+
+onMounted(async () => {
     await players.fetchDatum(page.props.auth.user.id);
+    await playerLibrary.fetchPlayer();
 
-    // if (players.error.value) {
-    //     await sw.fire({
-    //         icon: 'error',
-    //         title: 'Could not load player data',
-    //         text: players.error.value.response?.data?.message || players.error.value.message,
-    //     });
-    //     return;
-    // }
-
-    const savedPlayer = players.datum;
-
-    if (savedPlayer && !Array.isArray(savedPlayer) && Object.keys(savedPlayer).length) {
+    if (
+        savedPlayer.value &&
+        !Array.isArray(savedPlayer.value) &&
+        Object.keys(savedPlayer.value).length
+    ) {
         hasPlayerRecord.value = true;
-        player.value = normalizeRuntimePlayer(savedPlayer);
+        player.value = normalizeRuntimePlayer(savedPlayer.value);
         nextFloor(4);
     }
 
@@ -212,7 +326,6 @@ onMounted(async() => {
                                 Next Floor
                             </v-btn>
                         </div>
-
                         <!-- Event Cards -->
                         <div
                             v-if="hasPlayerRecord"
@@ -285,4 +398,144 @@ onMounted(async() => {
         :show="showCharacterSelector"
         @select="handleCharacterSelect"
     />
+
+    <v-card
+        v-if="hasPlayerRecord && activePlayerDetails"
+        id="player-details-window"
+        class="player-details-window"
+        elevation="8"
+    >
+        <v-card-title class="d-flex align-center text-subtitle-1">
+            {{ activePlayerDetails.title }}
+            <v-spacer />
+            <v-btn
+                icon="mdi-close"
+                size="small"
+                variant="text"
+                aria-label="Close player details"
+                @click="activePlayerDetailsKey = null"
+            />
+        </v-card-title>
+        <v-card-text class="player-details-content">
+            <div
+                v-for="(entry, index) in activePlayerDetails.entries"
+                :key="`${entry.title}-${index}`"
+                class="player-details-entry"
+            >
+                <v-tooltip v-if="entry.compact" location="top" max-width="300">
+                    <template #activator="{ props: tooltipProps }">
+                        <v-chip
+                            v-bind="tooltipProps"
+                            size="small"
+                            variant="tonal"
+                            :color="activePlayerDetails.key === 'buffs' ? 'success' : activePlayerDetails.key === 'debuffs' ? 'error' : 'deep-purple'"
+                            :aria-label="`${entry.title}, duration ${entry.duration}`"
+                        >
+                            <v-icon :icon="entry.icon" size="small" class="mr-1" />
+                            {{ entry.duration }}
+                        </v-chip>
+                    </template>
+
+                    <div class="status-effect-tooltip">
+                        <div class="font-weight-bold">{{ entry.title }}</div>
+                        <div
+                            v-for="(detail, detailIndex) in entry.details"
+                            :key="detailIndex"
+                            class="text-caption"
+                        >
+                            {{ detail }}
+                        </div>
+                    </div>
+                </v-tooltip>
+
+                <template v-else>
+                    <div class="d-flex align-center ga-2 font-weight-bold">
+                        <v-icon
+                            v-if="entry.icon"
+                            :icon="entry.icon"
+                            size="small"
+                            color="primary"
+                        />
+                        {{ entry.title }}
+                    </div>
+                    <div
+                        v-for="(detail, detailIndex) in entry.details"
+                        :key="detailIndex"
+                        class="text-caption"
+                    >
+                        {{ detail }}
+                    </div>
+                </template>
+            </div>
+        </v-card-text>
+    </v-card>
+
+    <div v-if="hasPlayerRecord" class="player-details-hud" aria-label="Player details">
+        <v-btn
+            v-for="section in playerDetailSections"
+            :key="section.key"
+            :aria-expanded="activePlayerDetailsKey === section.key"
+            aria-controls="player-details-window"
+            size="small"
+            variant="tonal"
+            :color="activePlayerDetailsKey === section.key ? 'primary' : undefined"
+            :prepend-icon="section.icon"
+            @click="togglePlayerDetails(section.key)"
+        >
+            {{ section.title }}
+        </v-btn>
+    </div>
 </template>
+
+<style scoped>
+.player-details-window {
+    position: fixed;
+    right: 24px;
+    bottom: 88px;
+    z-index: 21;
+    width: min(360px, calc(100vw - 24px));
+    max-height: min(60vh, 480px);
+}
+
+.player-details-hud {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+    max-width: min(460px, calc(100vw - 24px));
+    border-radius: 16px;
+    background: rgb(255 255 255 / 92%);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+}
+
+.player-details-content {
+    max-height: calc(min(60vh, 480px) - 64px);
+    overflow-y: auto;
+}
+
+.status-effect-tooltip {
+    padding: 4px;
+}
+
+.player-details-entry + .player-details-entry {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 600px) {
+    .player-details-window {
+        right: 12px;
+        bottom: 80px;
+    }
+
+    .player-details-hud {
+        right: 12px;
+        bottom: 12px;
+    }
+}
+</style>

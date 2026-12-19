@@ -33,8 +33,8 @@ const activities = {
             },
             {
                 type: 'buff',
-                amount: 1,
-                additional: ['random_blessing'],
+                buff: ['random_blessing'],
+                amount: 6,
                 description: 'A magical blessing is bestowed upon you. Receive one random beneficial buff.',
             },
             {

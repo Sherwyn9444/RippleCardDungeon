@@ -87,8 +87,8 @@ const activities = {
         emits('complete', {
             name: 'Fortune Festival - Lucky Charm',
             type: 'buff',
-            amount: 1,
-            additional: ['luck'],
+            buff: ['luck'],
+            amount: 4,
             description: 'Receive a lucky charm that grants the Luck buff.',
         });
     },

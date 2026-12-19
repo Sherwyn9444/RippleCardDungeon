@@ -1,67 +1,48 @@
-
 export const buffs = {
-    blessing: {
-        name: 'Blessing',
-        stat: 'Dodge',
-        value: 5,
+    luck: {
+        name: 'Luck',
+        icon: 'clover',
+        stat: 'Luck',
+        value: 25,
         duration: 2
     },
 
-    arcaneBlessing: {
-        name: 'Arcane Blessing',
-        stat: 'Ability',
-        value: 2,
-        duration: 3
-    },
-
-    strength: {
-        name: 'Strength',
-        stat: 'Damage',
-        value: 5,
-        duration: 3
-    },
-
-    magicShield: {
-        name: 'Magic Shield',
+    defense: {
+        name: 'Defense',
+        icon: 'shield',
         stat: 'Block',
-        value: 10,
+        value: '25x5',
+        duration: 3
+    },
+
+    magic: {
+        name: 'Magic',
+        icon: 'sparkles',
+        stat: 'Magic',
+        value: 3,
         duration: 3
     }
 };
 
 export const debuffs = {
-    burning: {
-        name: 'Burning',
-        stat: 'Block',
-        value: 3,
-        duration: 2
-    },
-
-    frozen: {
-        name: 'Frozen',
-        stat: 'Dodge',
+    badLuck: {
+        name: 'Bad Luck',
+        stat: 'Luck',
         value: 5,
         duration: 2
     },
 
-    shocked: {
-        name: 'Shocked',
-        stat: 'Damage',
-        value: 2,
-        duration: 2
-    },
-
-    weakness: {
-        name: 'Weakness',
-        stat: 'Damage',
+    weakenedDefense: {
+        name: 'Weakened Defense',
+        stat: 'Defense',
         value: 5,
         duration: 3
     },
 
-    poison: {
-        name: 'Poison',
-        type: 'damage_over_time',
-        value: 2,
+    weakenedMagic: {
+        name: 'Weakened Magic',
+        stat: 'Magic',
+        value: 5,
         duration: 3
     }
 };
@@ -79,48 +60,36 @@ export function applyEffect(target, effect, type) {
     return target;
 }
 
+// Get base stats
+function getStats(target) {
+    return typeof target.stats === 'string'
+        ? JSON.parse(target.stats)
+        : target.stats ?? {};
+}
+
 // Calculate effective stat
 export function getEffectiveStat(target, stat) {
     const base = Number(getStats(target)?.[stat] ?? 0);
 
     const buffValue = (target.buffs ?? [])
         .filter(effect => effect.stat === stat)
-        .reduce((total, effect) => total + Number(effect.value), 0);
+        .reduce((total, effect) => total + Number(effect.value || 0), 0);
 
     const debuffValue = (target.debuffs ?? [])
         .filter(effect => effect.stat === stat)
-        .reduce((total, effect) => total + Number(effect.value), 0);
+        .reduce((total, effect) => total + Number(effect.value || 0), 0);
 
     return base + buffValue - debuffValue;
 }
 
-function getStats(target) {
-    return typeof target.stats === 'string'
-        ? JSON.parse(target.stats)
-        : target.stats;
-}
-
 // Process effects each turn
 export function processEffects(target) {
-    for (const effect of target.debuffs ?? []) {
-        if (effect.type === 'damage_over_time') {
-            const stats = getStats(target);
-
-            stats.Health = String(
-                Math.max(0, Number(stats.Health) - effect.value)
-            );
-
-            if (typeof target.stats === 'string') {
-                target.stats = JSON.stringify(stats);
-            }
-        }
-    }
 
     ['buffs', 'debuffs'].forEach(type => {
         target[type] = (target[type] ?? [])
             .map(effect => ({
                 ...effect,
-                duration: effect.duration - 1
+                duration: Number(effect.duration) - 1
             }))
             .filter(effect => effect.duration > 0);
     });

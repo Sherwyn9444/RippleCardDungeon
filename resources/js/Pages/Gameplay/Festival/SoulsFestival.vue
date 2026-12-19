@@ -39,8 +39,8 @@ const activities = {
             },
             {
                 type: 'buff',
-                amount: 1,
-                additional: ['soul_power'],
+                buff: ['soul_power'],
+                amount: 5,
                 description: 'A benevolent spirit shares its power, granting you Soul Power.',
             },
         ];
@@ -60,8 +60,9 @@ const activities = {
             name: 'Souls Festival - Cursed Lantern',
             description: 'Light an ancient lantern to awaken forbidden spiritual energy. Gain Soul Power, but become afflicted with a curse.',
             type: 'buff',
-            amount: 1,
-            additional: ['soul_power', 'curse'],
+            buff: ['soul_power'],
+            amount: 6,
+            additional: ['curse'],
         });
     },
 };
