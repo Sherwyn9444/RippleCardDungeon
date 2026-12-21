@@ -1,177 +1,258 @@
 
+import { usePlayerStore } from '@/Stores/player';
+
 import {
     buffs,
     debuffs,
     applyEffect
 } from './Effects.js';
 
-function getStats(target) {
-    if (!target?.stats) return null;
+const playerStore = usePlayerStore();
+const target = playerStore.data;
 
-    return typeof target.stats === 'string'
-        ? JSON.parse(target.stats)
-        : target.stats;
+function getStat(name) {
+    return Number(target.stats[name] ?? 0);
 }
 
-function saveStats(target, stats) {
-    target.stats = typeof target.stats === 'string'
-        ? JSON.stringify(stats)
-        : stats;
-
-    return target;
+function setStat(name, value) {
+    target.stats[name] = String(value);
 }
 
-function getStat(target, name) {
-    return Number(getStats(target)?.[name] ?? 0);
-}
-
-function setStat(target, name, value) {
-    const stats = getStats(target);
-    if (!stats) return target;
-
-    stats[name] = String(value);
-    return saveStats(target, stats);
-}
-
-function consumeMana(caster, cost) {
-    const mana = getStat(caster, 'Magic');
+function consumeMana(cost) {
+    const mana = getStat('Magic');
 
     if (mana < cost) return false;
 
-    setStat(caster, 'Magic', mana - cost);
+    setStat('Magic', mana - cost);
 
     return true;
 }
 
-// HEAL
-function heal(caster, target) {
-    const ability = getStat(caster, 'Ability');
+const Spells = {
+    heal: {
+        id: 'heal',
+        name: 'Heal',
+        description: 'Restores health based on your ability and grants a blessing.',
+        type: 'holy',
+        tags: ['healing', 'support'],
 
-    if (!consumeMana(caster, 3)) return false;
+        onLearn: null,
+        onUnlearn: null,
 
-    const health = getStat(target, 'Health');
-    const maxHealth = getStat(target, 'Max Health');
+        onCast: () => {
+            const ability = getStat('Ability');
 
-    setStat(
-        target,
-        'Health',
-        Math.min(health + ability * 2, maxHealth)
-    );
+            if (!consumeMana(3)) return false;
 
-    applyEffect(target, buffs.blessing, 'buff');
+            const health = getStat('Health');
+            const maxHealth = getStat('Max Health');
 
-    return true;
-}
+            setStat('Health', Math.min(health + ability * 2, maxHealth));
 
-// FIREBALL
-function fireball(caster, target) {
-    const ability = getStat(caster, 'Ability');
+            applyEffect(target, buffs.blessing, 'buff');
 
-    if (!consumeMana(caster, 5)) return false;
+            return true;
+        },
 
-    const health = getStat(target, 'Health');
+        onOverload: null,
+    },
 
-    setStat(target, 'Health', Math.max(0, health - ability * 2));
+    fireball: {
+        id: 'fireball',
+        name: 'Fireball',
+        description: 'Launches a blazing fireball that damages the target and inflicts burning.',
+        type: 'fire',
+        tags: ['offensive', 'damage'],
 
-    applyEffect(target, debuffs.burning, 'debuff');
+        onLearn: null,
+        onUnlearn: null,
 
-    return true;
-}
+        onCast: (enemy) => {
+            const ability = getStat('Ability');
 
-// ICE SHARD
-function iceShard(caster, target) {
-    const ability = getStat(caster, 'Ability');
+            if (!consumeMana(5)) return false;
 
-    if (!consumeMana(caster, 4)) return false;
+            const health = getStat('Health');
 
-    const health = getStat(target, 'Health');
+            setStat('Health', Math.max(0, health - ability * 2));
 
-    setStat(
-        target,
-        'Health',
-        Math.max(0, health - Math.floor(ability * 1.5))
-    );
+            applyEffect(enemy, debuffs.burning, 'debuff');
 
-    applyEffect(target, debuffs.frozen, 'debuff');
+            return true;
+        },
 
-    return true;
-}
+        onOverload: null,
+    },
 
-// LIGHTNING BOLT
-function lightningBolt(caster, target) {
-    const ability = getStat(caster, 'Ability');
+    ice_shard: {
+        id: 'ice_shard',
+        name: 'Ice Shard',
+        description: 'Strikes the target with ice, dealing damage and inflicting freeze.',
+        type: 'ice',
+        tags: ['offensive', 'damage', 'control'],
 
-    if (!consumeMana(caster, 7)) return false;
+        onLearn: null,
+        onUnlearn: null,
 
-    const health = getStat(target, 'Health');
+        onCast: () => {
+            const ability = getStat('Ability');
 
-    setStat(target, 'Health', Math.max(0, health - ability * 3));
+            if (!consumeMana(4)) return false;
 
-    applyEffect(target, debuffs.shocked, 'debuff');
+            const health = getStat('Health');
 
-    return true;
-}
+            setStat(
+                'Health',
+                Math.max(0, health - Math.floor(ability * 1.5))
+            );
 
-// MANA RESTORE
-function manaRestore(caster, target, value = 5) {
-    const mana = getStat(target, 'Magic');
+            applyEffect(target, debuffs.frozen, 'debuff');
 
-    setStat(target, 'Magic', mana + value);
+            return true;
+        },
 
-    applyEffect(target, buffs.arcaneBlessing, 'buff');
+        onOverload: null,
+    },
 
-    return true;
-}
+    lightning_bolt: {
+        id: 'lightning_bolt',
+        name: 'Lightning Bolt',
+        description: 'Summons a powerful lightning strike that shocks the target.',
+        type: 'lightning',
+        tags: ['offensive', 'damage'],
 
-// STRENGTH
-function strength(caster, target) {
-    if (!consumeMana(caster, 5)) return false;
+        onLearn: null,
+        onUnlearn: null,
 
-    applyEffect(target, buffs.strength, 'buff');
+        onCast: () => {
+            const ability = getStat('Ability');
 
-    return true;
-}
+            if (!consumeMana(7)) return false;
 
-// DEFENSE
-function defense(caster, target) {
-    if (!consumeMana(caster, 5)) return false;
+            const health = getStat('Health');
 
-    applyEffect(target, buffs.magicShield, 'buff');
+            setStat('Health', Math.max(0, health - ability * 3));
 
-    return true;
-}
+            applyEffect(target, debuffs.shocked, 'debuff');
 
-// WEAKNESS
-function weakness(caster, target) {
-    if (!consumeMana(caster, 5)) return false;
+            return true;
+        },
 
-    applyEffect(target, debuffs.weakness, 'debuff');
+        onOverload: null,
+    },
 
-    return true;
-}
+    mana_restore: {
+        id: 'mana_restore',
+        name: 'Mana Restore',
+        description: 'Restores 5 mana and grants an arcane blessing.',
+        type: 'arcane',
+        tags: ['support', 'mana'],
 
-// POISON
-function poison(caster, target) {
-    const ability = getStat(caster, 'Ability');
+        onLearn: null,
+        onUnlearn: null,
 
-    if (!consumeMana(caster, 6)) return false;
+        onCast: () => {
+            const mana = getStat('Magic');
+            const maxMana = getStat('Max Magic');
 
-    applyEffect(target, {
-        ...debuffs.poison,
-        value: ability
-    }, 'debuff');
+            setStat('Magic', Math.min(mana + 5, maxMana));
 
-    return true;
-}
+            applyEffect(target, buffs.arcaneBlessing, 'buff');
 
-export {
-    heal,
-    fireball,
-    iceShard,
-    lightningBolt,
-    manaRestore,
-    strength,
-    defense,
-    weakness,
-    poison
+            return true;
+        },
+
+        onOverload: null,
+    },
+
+    strength: {
+        id: 'strength',
+        name: 'Strength',
+        description: 'Enhances physical strength through magical energy.',
+        type: 'enhancement',
+        tags: ['support', 'buff'],
+
+        onLearn: null,
+        onUnlearn: null,
+
+        onCast: () => {
+            if (!consumeMana(5)) return false;
+
+            applyEffect(target, buffs.strength, 'buff');
+
+            return true;
+        },
+
+        onOverload: null,
+    },
+
+    defense: {
+        id: 'defense',
+        name: 'Defense',
+        description: 'Creates a magical shield that improves defense.',
+        type: 'enhancement',
+        tags: ['support', 'buff'],
+
+        onLearn: null,
+        onUnlearn: null,
+
+        onCast: () => {
+            if (!consumeMana(5)) return false;
+
+            applyEffect(target, buffs.magicShield, 'buff');
+
+            return true;
+        },
+
+        onOverload: null,
+    },
+
+    weakness: {
+        id: 'weakness',
+        name: 'Weakness',
+        description: 'Weakens the target through dark magic.',
+        type: 'dark',
+        tags: ['debuff', 'curse'],
+
+        onLearn: null,
+        onUnlearn: null,
+
+        onCast: () => {
+            if (!consumeMana(5)) return false;
+
+            applyEffect(target, debuffs.weakness, 'debuff');
+
+            return true;
+        },
+
+        onOverload: null,
+    },
+
+    poison: {
+        id: 'poison',
+        name: 'Poison',
+        description: 'Inflicts a poisonous effect based on your magical ability.',
+        type: 'nature',
+        tags: ['offensive', 'debuff', 'damage'],
+
+        onLearn: null,
+        onUnlearn: null,
+
+        onCast: () => {
+            const ability = getStat('Ability');
+
+            if (!consumeMana(6)) return false;
+
+            applyEffect(target, {
+                ...debuffs.poison,
+                value: ability
+            }, 'debuff');
+
+            return true;
+        },
+
+        onOverload: null,
+    },
 };
+
+export default Spells;

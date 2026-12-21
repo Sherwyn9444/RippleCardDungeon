@@ -10,6 +10,7 @@ const Items = {
         description: 'A rare golden apple blessed by the harvest. Restores 50 HP.',
         type: 'consumable',
         tags: ['food', 'rare'],
+        use: 1,
 
         onEquip: null,
         onUnequip: null,
@@ -29,6 +30,7 @@ const Items = {
         description: 'A reliable sword that increases attack power. +5 Damage',
         type: 'permanent',
         tags: ['weapon', 'melee', 'common'],
+        use: 100,
 
         onEquip: () => { target.stats['Damage'] = (Number(target.stats['Damage']) || 0) + 5; },
         onUnequip: () => { target.stats['Damage'] = (Number(target.stats['Damage']) || 0) - 5; },
@@ -43,9 +45,10 @@ const Items = {
     vampire_ring: {
         id: 'vampire_ring',
         name: 'Vampire Ring',
-        description: 'Steals life from enemies when attacking.',
+        description: 'Steals life from enemies when attacking. Grants 15% lifesteal.',
         type: 'artifact',
         tags: ['accessory', 'magic', 'rare'],
+        use: 100,
 
         onEquip: null,
         onUnequip: null,
@@ -54,7 +57,7 @@ const Items = {
         onHealthChange: null,
         onManaChange: null,
 
-        onAttack: ({ damage }) => {
+        onAttack: (damage) => {
             target.stats['Health'] = Math.min(Number(target.stats['Max Health']) || 0, (Number(target.stats['Health']) || 0) + Math.floor(Number(damage) * 0.15));
         },
 
@@ -67,6 +70,7 @@ const Items = {
         description: 'A glowing crystal that restores 40 mana.',
         type: 'consumable',
         tags: ['magic', 'uncommon'],
+        use: 1,
 
         onEquip: null,
         onUnequip: null,
