@@ -30,7 +30,7 @@ const activities = {
             {
                 type: 'item',
                 amount: 1,
-                additional: ['random_item'],
+                item: ['random_item'],
                 description: 'Receive one random item from the festival.',
             },
         ];

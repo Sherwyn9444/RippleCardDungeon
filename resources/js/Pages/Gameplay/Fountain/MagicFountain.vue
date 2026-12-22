@@ -40,7 +40,7 @@ const activities = {
             {
                 type: 'item',
                 amount: 1,
-                additional: ['random_item'],
+                item: ['random_item'],
                 description: 'Your wish manifests into reality! Receive one random item from the fountain.',
             },
         ];
