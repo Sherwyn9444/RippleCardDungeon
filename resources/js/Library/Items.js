@@ -78,11 +78,11 @@ const Items = {
         onMagic: null,
     },
 
-    mana_crystal: {
-        id: 'mana_crystal',
-        name: 'Mana Crystal',
+    blue_crystal: {
+        id: 'blue_crystal',
+        name: 'Blue Crystal',
         description: 'A glowing crystal that restores 40 mana.',
-        image: 'Assets/Items/ManaCrystal.png',
+        image: 'Assets/Items/BlueCrystal.png',
         type: 'consumable',
         tags: ['magic', 'uncommon'],
         use: 1,
