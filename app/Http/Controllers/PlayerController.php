@@ -18,24 +18,33 @@ class PlayerController extends Controller
         try {
             DB::beginTransaction();
 
-            $request->merge(['created_by' => auth()->id()]);
-            $temp = Player::create($request->post());
+            $userId = auth()->id();
+
+            $data = $request->except(['user_id', 'created_by']);
+            $data['created_by'] = $userId;
+
+            $temp = Player::updateOrCreate(
+                ['user_id' => $userId],
+                $data
+            );
 
             DB::commit();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Image  temp created successfully',
-                'data'    => $temp,
-            ], 201);
+                'message' => $temp->wasRecentlyCreated
+                    ? 'Image temp created successfully'
+                    : 'Image temp updated successfully',
+                'data' => $temp,
+            ], $temp->wasRecentlyCreated ? 201 : 200);
 
         } catch (\Throwable $th) {
             DB::rollBack();
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create Image  temp',
-                'error'   => $th->getMessage(),
+                'message' => 'Failed to save Image temp',
+                'error' => $th->getMessage(),
             ], 500);
         }
     }

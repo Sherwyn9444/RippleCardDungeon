@@ -21,8 +21,10 @@ const selectedEvent = ref(null);
 const showEvent = ref(false);
 const hasPlayerRecord = ref(false);
 const playerDataLoaded = ref(false);
-const showCharacterSelector = computed(() =>
-    playerDataLoaded.value && !hasPlayerRecord.value
+const showCharacterSelector = computed(() =>{
+    return playerDataLoaded.value && !hasPlayerRecord.value;
+}
+    
 );
 const player = ref({
     hp: 100,
@@ -80,7 +82,9 @@ const playerDetailSections = computed(() => {
     ];
 
     return sections.map((section) => {
-        const entries = toEntries(player.value[section.key]).map(([key, item], index) => {
+        const entries = toEntries(player.value[section.key])
+            .filter(([key]) => section.key !== 'stats' || !['health', 'max health', 'magic', 'max magic', 'gold', 'xp', 'experience'].includes(String(key).toLowerCase()))
+            .map(([key, item], index) => {
             const isStatusEffect = ['buffs', 'debuffs', 'curses'].includes(section.key);
 
             if (isStatusEffect) {
@@ -89,10 +93,10 @@ const playerDetailSections = computed(() => {
                 const effectIcon = typeof effect.icon === 'string' && effect.icon
                     ? (effect.icon.startsWith('mdi-') ? effect.icon : `mdi-${effect.icon}`)
                     : statusIcons[section.key];
-                const details = Object.entries(effect)
-                    .filter(([name, value]) => !['name', 'title', 'label', 'icon'].includes(name) && value !== null && value !== '')
-                    .map(([name, value]) => `${name}: ${typeof value === 'object' ? JSON.stringify(value) : value}`);
-
+                // const details = Object.entries(effect)
+                //     .filter(([name, value]) => !['name', 'title', 'label', 'icon'].includes(name) && value !== null && value !== '')
+                //     .map(([name, value]) => `${name}: ${typeof value === 'object' ? JSON.stringify(value) : value}`);
+                const details = {description: effect.description};
                 return {
                     title,
                     icon: effectIcon,
@@ -240,7 +244,7 @@ const normalizeRuntimePlayer = (savedPlayer, character = null) => {
         max_hp: maxHp,
         gold: Number(stats.Gold ?? stats.gold ?? 0),
         buffs: savedPlayer.buffs || [],
-        stats,
+        stats: stats,
         skills: savedPlayer.skills || [],
         debuffs: savedPlayer.debuffs || [],
         magics: savedPlayer.magics || [],
@@ -251,7 +255,6 @@ const normalizeRuntimePlayer = (savedPlayer, character = null) => {
 
 const handleCharacterSelect = async (character) => {
     if (hasPlayerRecord.value) return;
-
     try {
         const stats = character.stats || {};
         const payload = {
@@ -288,11 +291,33 @@ const handleCharacterSelect = async (character) => {
 };
 
 const savedPlayer = computed(() => playerLibrary.data);
+const currentPlayerStats = computed(() => {
+    const stats = playerLibrary.data?.stats ?? player.value.stats ?? {};
+    return typeof stats === 'string' ? JSON.parse(stats) : stats;
+});
+const currentHealth = computed(() =>
+    Number(currentPlayerStats.value.Health ?? currentPlayerStats.value.health ?? currentPlayerStats.value.hp ?? player.value.hp ?? 0)
+);
+const maxHealth = computed(() =>
+    Number(currentPlayerStats.value['Max Health'] ?? currentPlayerStats.value.max_hp ?? player.value.max_hp ?? 100)
+);
+const currentMagic = computed(() =>
+    Number(currentPlayerStats.value.Magic ?? currentPlayerStats.value.magic ?? 0)
+);
+const currentGold = computed(() =>
+    Number(currentPlayerStats.value.Gold ?? currentPlayerStats.value.gold ?? player.value.gold ?? 0)
+);
+const currentXp = computed(() =>
+    Number(currentPlayerStats.value.XP ?? currentPlayerStats.value.xp ?? currentPlayerStats.value.Experience ?? currentPlayerStats.value.experience ?? 0)
+);
+const healthProgress = computed(() =>
+    maxHealth.value > 0 ? Math.max(0, Math.min(100, (currentHealth.value / maxHealth.value) * 100)) : 0
+);
 
 onMounted(async () => {
     await players.fetchDatum(page.props.auth.user.id);
     await playerLibrary.fetchPlayer();
-
+    
     if (
         savedPlayer.value &&
         !Array.isArray(savedPlayer.value) &&
@@ -471,19 +496,46 @@ onMounted(async () => {
     </v-card>
 
     <div v-if="hasPlayerRecord" class="player-details-hud" aria-label="Player details">
-        <v-btn
-            v-for="section in playerDetailSections"
-            :key="section.key"
-            :aria-expanded="activePlayerDetailsKey === section.key"
-            aria-controls="player-details-window"
-            size="small"
-            variant="tonal"
-            :color="activePlayerDetailsKey === section.key ? 'primary' : undefined"
-            :prepend-icon="section.icon"
-            @click="togglePlayerDetails(section.key)"
-        >
-            {{ section.title }}
-        </v-btn>
+        <div class="player-resource-display">
+            <div class="d-flex align-center justify-space-between text-caption font-weight-bold">
+                <span>Health</span>
+                <span>{{ currentHealth }} / {{ maxHealth }}</span>
+            </div>
+            <v-progress-linear
+                :model-value="healthProgress"
+                color="error"
+                height="8"
+                rounded
+                :aria-label="`Health ${currentHealth} of ${maxHealth}`"
+            />
+            <div class="d-flex align-center ga-1 text-caption font-weight-bold">
+                <v-icon icon="mdi-creation" size="small" color="deep-purple" />
+                Magic: {{ currentMagic }}
+            </div>
+            <div class="d-flex align-center justify-space-between text-caption font-weight-bold">
+                <span><v-icon icon="mdi-gold" size="small" color="amber-darken-2" /> Gold</span>
+                <span>{{ currentGold }}</span>
+            </div>
+            <div class="d-flex align-center justify-space-between text-caption font-weight-bold">
+                <span><v-icon icon="mdi-star" size="small" color="amber-darken-2" /> XP</span>
+                <span>{{ currentXp }}</span>
+            </div>
+        </div>
+        <div class="player-details-buttons">
+            <v-btn
+                v-for="section in playerDetailSections"
+                :key="section.key"
+                :aria-expanded="activePlayerDetailsKey === section.key"
+                aria-controls="player-details-window"
+                size="small"
+                variant="tonal"
+                :color="activePlayerDetailsKey === section.key ? 'primary' : undefined"
+                :prepend-icon="section.icon"
+                @click="togglePlayerDetails(section.key)"
+            >
+                {{ section.title }}
+            </v-btn>
+        </div>
     </div>
 </template>
 
@@ -491,7 +543,7 @@ onMounted(async () => {
 .player-details-window {
     position: fixed;
     right: 24px;
-    bottom: 88px;
+    bottom: 148px;
     z-index: 21;
     width: min(360px, calc(100vw - 24px));
     max-height: min(60vh, 480px);
@@ -503,13 +555,25 @@ onMounted(async () => {
     bottom: 24px;
     z-index: 20;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 8px;
     padding: 8px;
     max-width: min(460px, calc(100vw - 24px));
     border-radius: 16px;
     background: rgb(255 255 255 / 92%);
     box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+}
+
+.player-resource-display {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.player-details-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .player-details-content {
@@ -530,7 +594,7 @@ onMounted(async () => {
 @media (max-width: 600px) {
     .player-details-window {
         right: 12px;
-        bottom: 80px;
+        bottom: 148px;
     }
 
     .player-details-hud {

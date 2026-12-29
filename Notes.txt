@@ -10,3 +10,43 @@ Events
  - Fountain (Heals)
  - Lucky Events (Gain something)
  - Challenge (mini-games)
+
+
+Specific events and configured outcomes
+
+Fountain
+ - Cursed Fountain
+   - Drink: restore 20 HP and receive a curse.
+   - Purify: cleanse curses.
+ - Dried Fountain
+   - Fill: restore the fountain for future use.
+   - Fill & Drink: restore 20 HP and cleanse negative effects.
+ - Magic Fountain
+   - Drink: restore 20 HP and cleanse negative effects.
+   - Wish: randomly receive 100 gold, restore 50 HP, gain a random beneficial buff, or receive a random item.
+
+Lucky Events (implemented as festivals)
+ - Fortune Festival
+   - Fortune Draw: randomly receive 100 gold, restore 40 HP, lose 20 HP, or receive a random item.
+   - Golden Wheel: 10% chance for 500 gold, 25% for 150 gold, 30% for 50 gold, or 35% chance to lose 30 HP.
+   - Lucky Charm: gain a Luck buff for 4 turns.
+ - Goddess Festival
+   - Divine Prayer: restore 50 HP and cleanse negative effects.
+   - Divine Protection: gain a Defense buff for 10 turns.
+   - Sacred Offering: gain a random beneficial buff for 3 turns.
+ - Harvest Festival
+   - Harvest Feast: restore 40 HP.
+   - Golden Apple: receive a Golden Apple item.
+   - Lucky Harvest: receive 30-99 gold.
+ - Magic Festival
+   - Magic Lottery: receive 50-149 gold.
+   - Arcane Blessing: gain a Magic buff for 7 turns.
+   - Arcane Fountain: restore 30 HP and cleanse negative effects.
+ - Souls Festival
+   - Soul Offering: lose 20 HP for a random gold reward.
+   - Whispering Spirits: randomly restore 30 HP, lose 40 HP and receive a curse, gain 100 gold, or receive a Soul Power buff for 5 turns.
+   - Cursed Lantern: gain Soul Power for 6 turns and receive a curse.
+
+Battle, Shop, and Challenge have no specific event implementations yet.
+
+Implementation note: These are the outcomes declared by the event choices. The current event resolver does not apply item rewards or curse effects; its cleanse handler checks status_effects. Soul Offering currently grants 0-39 gold.

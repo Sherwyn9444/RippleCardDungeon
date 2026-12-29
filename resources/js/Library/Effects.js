@@ -1,30 +1,47 @@
 
 import { usePlayerStore } from '@/Stores/player';
 
-const playerStore = usePlayerStore();
-const target = playerStore.data;
+// Get the latest player target when an effect executes
+const getTarget = () => {
+    const playerStore = usePlayerStore();
+    return playerStore.data;
+};
 
 // Safely modify numeric stats
 const changeStat = (affectedTarget, stat, amount) => {
+    if (!affectedTarget?.stats) return;
+
     affectedTarget.stats[stat] =
         (Number(affectedTarget.stats[stat]) || 0) + amount;
 };
 
+// Restore stats without exceeding their maximum
 const restoreStat = (affectedTarget, stat, maxStat, amount) => {
+    if (!affectedTarget?.stats) return;
+
     affectedTarget.stats[stat] = Math.min(
         Number(affectedTarget.stats[maxStat]) || 0,
         (Number(affectedTarget.stats[stat]) || 0) + amount
     );
 };
 
+// Damage health without going below zero
 const damageHealth = (affectedTarget, amount) => {
+    if (!affectedTarget?.stats) return;
+
     affectedTarget.stats['Health'] = Math.max(
         0,
         (Number(affectedTarget.stats['Health']) || 0) - amount
     );
 };
 
+// Resolve the supplied target or default to the player
+const resolveTarget = (affectedTarget) => {
+    return affectedTarget ?? getTarget();
+};
+
 const Effects = {
+
     // EXISTING EFFECTS
 
     luck: {
@@ -36,10 +53,16 @@ const Effects = {
         value: 25,
         duration: 2,
 
-        onStart: (affectedTarget = target) => changeStat(affectedTarget, 'Luck', 25),
-        onEnd: (affectedTarget = target) => changeStat(affectedTarget, 'Luck', -25),
+        onStart: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Luck', 25),
+
+        onEnd: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Luck', -25),
+
         onTick: null,
-        onRemove: (affectedTarget = target) => changeStat(affectedTarget, 'Luck', -25),
+
+        onRemove: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Luck', -25),
     },
 
     defense: {
@@ -51,18 +74,27 @@ const Effects = {
         value: '25x5',
         duration: 3,
 
-        onStart: (affectedTarget = target) => {
-            changeStat(affectedTarget, 'Block Chance', 25);
-            changeStat(affectedTarget, 'Block Value', 5);
+        onStart: (affectedTarget) => {
+            const target = resolveTarget(affectedTarget);
+
+            changeStat(target, 'Block Chance', 25);
+            changeStat(target, 'Block Value', 5);
         },
-        onEnd: (affectedTarget = target) => {
-            changeStat(affectedTarget, 'Block Chance', -25);
-            changeStat(affectedTarget, 'Block Value', -5);
+
+        onEnd: (affectedTarget) => {
+            const target = resolveTarget(affectedTarget);
+
+            changeStat(target, 'Block Chance', -25);
+            changeStat(target, 'Block Value', -5);
         },
+
         onTick: null,
-        onRemove: (affectedTarget = target) => {
-            changeStat(affectedTarget, 'Block Chance', -25);
-            changeStat(affectedTarget, 'Block Value', -5);
+
+        onRemove: (affectedTarget) => {
+            const target = resolveTarget(affectedTarget);
+
+            changeStat(target, 'Block Chance', -25);
+            changeStat(target, 'Block Value', -5);
         },
     },
 
@@ -77,8 +109,10 @@ const Effects = {
 
         onStart: null,
         onEnd: null,
-        onTick: (affectedTarget = target) =>
-            restoreStat(affectedTarget, 'Magic', 'Max Magic', 3),
+
+        onTick: (affectedTarget) =>
+            restoreStat(resolveTarget(affectedTarget), 'Magic', 'Max Magic', 3),
+
         onRemove: null,
     },
 
@@ -93,10 +127,16 @@ const Effects = {
         value: 5,
         duration: 3,
 
-        onStart: (affectedTarget = target) => changeStat(affectedTarget, 'Ability', 5),
-        onEnd: (affectedTarget = target) => changeStat(affectedTarget, 'Ability', -5),
+        onStart: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Ability', 5),
+
+        onEnd: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Ability', -5),
+
         onTick: null,
-        onRemove: (affectedTarget = target) => changeStat(affectedTarget, 'Ability', -5),
+
+        onRemove: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Ability', -5),
     },
 
     burning: {
@@ -110,7 +150,10 @@ const Effects = {
 
         onStart: null,
         onEnd: null,
-        onTick: (affectedTarget = target) => damageHealth(affectedTarget, 5),
+
+        onTick: (affectedTarget) =>
+            damageHealth(resolveTarget(affectedTarget), 5),
+
         onRemove: null,
     },
 
@@ -123,10 +166,16 @@ const Effects = {
         value: 5,
         duration: 2,
 
-        onStart: (affectedTarget = target) => changeStat(affectedTarget, 'Speed', -5),
-        onEnd: (affectedTarget = target) => changeStat(affectedTarget, 'Speed', 5),
+        onStart: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Speed', -5),
+
+        onEnd: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Speed', 5),
+
         onTick: null,
-        onRemove: (affectedTarget = target) => changeStat(affectedTarget, 'Speed', 5),
+
+        onRemove: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Speed', 5),
     },
 
     shocked: {
@@ -138,10 +187,16 @@ const Effects = {
         value: 5,
         duration: 2,
 
-        onStart: (affectedTarget = target) => changeStat(affectedTarget, 'Ability', -5),
-        onEnd: (affectedTarget = target) => changeStat(affectedTarget, 'Ability', 5),
+        onStart: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Ability', -5),
+
+        onEnd: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Ability', 5),
+
         onTick: null,
-        onRemove: (affectedTarget = target) => changeStat(affectedTarget, 'Ability', 5),
+
+        onRemove: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Ability', 5),
     },
 
     arcaneBlessing: {
@@ -155,8 +210,10 @@ const Effects = {
 
         onStart: null,
         onEnd: null,
-        onTick: (affectedTarget = target) =>
-            restoreStat(affectedTarget, 'Magic', 'Max Magic', 5),
+
+        onTick: (affectedTarget) =>
+            restoreStat(resolveTarget(affectedTarget), 'Magic', 'Max Magic', 5),
+
         onRemove: null,
     },
 
@@ -169,10 +226,16 @@ const Effects = {
         value: 5,
         duration: 3,
 
-        onStart: (affectedTarget = target) => changeStat(affectedTarget, 'Attack', 5),
-        onEnd: (affectedTarget = target) => changeStat(affectedTarget, 'Attack', -5),
+        onStart: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Attack', 5),
+
+        onEnd: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Attack', -5),
+
         onTick: null,
-        onRemove: (affectedTarget = target) => changeStat(affectedTarget, 'Attack', -5),
+
+        onRemove: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Attack', -5),
     },
 
     magicShield: {
@@ -184,18 +247,27 @@ const Effects = {
         value: '25x5',
         duration: 3,
 
-        onStart: (affectedTarget = target) => {
-            changeStat(affectedTarget, 'Block Chance', 25);
-            changeStat(affectedTarget, 'Block Value', 5);
+        onStart: (affectedTarget) => {
+            const target = resolveTarget(affectedTarget);
+
+            changeStat(target, 'Block Chance', 25);
+            changeStat(target, 'Block Value', 5);
         },
-        onEnd: (affectedTarget = target) => {
-            changeStat(affectedTarget, 'Block Chance', -25);
-            changeStat(affectedTarget, 'Block Value', -5);
+
+        onEnd: (affectedTarget) => {
+            const target = resolveTarget(affectedTarget);
+
+            changeStat(target, 'Block Chance', -25);
+            changeStat(target, 'Block Value', -5);
         },
+
         onTick: null,
-        onRemove: (affectedTarget = target) => {
-            changeStat(affectedTarget, 'Block Chance', -25);
-            changeStat(affectedTarget, 'Block Value', -5);
+
+        onRemove: (affectedTarget) => {
+            const target = resolveTarget(affectedTarget);
+
+            changeStat(target, 'Block Chance', -25);
+            changeStat(target, 'Block Value', -5);
         },
     },
 
@@ -208,10 +280,16 @@ const Effects = {
         value: 5,
         duration: 3,
 
-        onStart: (affectedTarget = target) => changeStat(affectedTarget, 'Attack', -5),
-        onEnd: (affectedTarget = target) => changeStat(affectedTarget, 'Attack', 5),
+        onStart: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Attack', -5),
+
+        onEnd: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Attack', 5),
+
         onTick: null,
-        onRemove: (affectedTarget = target) => changeStat(affectedTarget, 'Attack', 5),
+
+        onRemove: (affectedTarget) =>
+            changeStat(resolveTarget(affectedTarget), 'Attack', 5),
     },
 
     poison: {
@@ -225,10 +303,14 @@ const Effects = {
 
         onStart: null,
         onEnd: null,
-        onTick: (affectedTarget = target) => {
-            const ability = Number(target.stats['Ability']) || 0;
-            damageHealth(affectedTarget, ability);
+
+        onTick: (affectedTarget) => {
+            const target = resolveTarget(affectedTarget);
+            const ability = Number(target?.stats?.['Ability']) || 0;
+
+            damageHealth(target, ability);
         },
+
         onRemove: null,
     },
 };

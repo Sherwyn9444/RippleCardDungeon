@@ -1,11 +1,12 @@
 import { usePlayerStore } from '@/Stores/player';
-import { buffs } from './Effects'
+import Effects from './Effects';
 export function completeEvent(result) {
 
     const playerStore = usePlayerStore();
     const target = playerStore.data;
     
     if (!target) return;
+    
     const amount = Number(result.amount) || 0;
 
     switch (result.type) {
@@ -30,7 +31,7 @@ export function completeEvent(result) {
             target.buffs.push(
                 ...(result.buff ?? [])
                     .map(buff => {
-                        const effect = buffs[buff];
+                        const effect = Effects[buff];
 
                         return effect ? {
                             ...effect,

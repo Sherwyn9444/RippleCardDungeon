@@ -16,21 +16,28 @@ const selectedCharacter = computed(() =>
 );
 
 const resolveImage = (character) => {
-    const images = character?.images || [];
-    if (!images.length) return '';
+    const images = character?.images || {};
+    const image = images.idle;
 
-    const image = images[0];
     if (!image) return '';
 
+    // External URL
     if (/^https?:\/\//i.test(image)) return image;
 
+    // Public directory
     if (image.startsWith('public/')) {
-        const publicPath = image.slice(7);
-        if (/\.[a-z0-9]+$/i.test(publicPath)) return `/${publicPath}`;
-        return `/${publicPath}.png`;
+        return `/${image.slice(7)}`;
     }
 
-    if (image.startsWith('characters/')) return `/storage/${image}`;
+    // Character directory inside public/
+    if (image.startsWith('Character/')) {
+        return `/${image}.png`;
+    }
+
+    // Storage directory
+    if (image.startsWith('characters/')) {
+        return `/storage/${image}`;
+    }
 
     return image.startsWith('/') ? image : `/storage/${image}`;
 };
@@ -151,7 +158,7 @@ const selectCharacter = () => {
                     <v-card-text>
                         <div class="text-subtitle-1 font-weight-bold mb-2">Starting Stats</div>
                         <v-chip
-                            v-for="(value, name) in selectedCharacter.stats || {}"
+                            v-for="(value, name) in JSON.parse(selectedCharacter.stats) || {}"
                             :key="name"
                             class="ma-1"
                             size="small"
