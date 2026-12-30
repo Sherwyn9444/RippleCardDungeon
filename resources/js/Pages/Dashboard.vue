@@ -17,6 +17,7 @@ const playerLibrary = usePlayerStore();
 const events = library.events;
 const players = library.players;
 const floor = ref([]);
+const floorNumber = ref(1);
 const selectedEvent = ref(null);
 const showEvent = ref(false);
 const hasPlayerRecord = ref(false);
@@ -167,6 +168,7 @@ const nextFloor = (n = 4) => {
     if (!hasPlayerRecord.value) return;
     if (floor.value.length && !canAdvanceFloor.value) return;
 
+    if (floor.value.length) floorNumber.value += 1;
     gridSize.value = Math.sqrt(n);
 
     const available = [...(events.data || [])];
@@ -176,6 +178,7 @@ const nextFloor = (n = 4) => {
         .slice(0, n)
         .map(event => ({
             ...event,
+            floorNumber: floorNumber.value,
             revealed: false,
             completed: false,
         }));

@@ -18,7 +18,9 @@ export const usePlayerStore = defineStore('player', () => {
         try {
             await player.fetchDatum(page.props.auth.user.id);
             data.value = player.datum.value;
-            data.value.stats = JSON.parse(data.value.stats);
+            if (typeof data.value.stats === 'string') {
+                data.value.stats = JSON.parse(data.value.stats);
+            }
         } finally {
             loading.value = false;
         }

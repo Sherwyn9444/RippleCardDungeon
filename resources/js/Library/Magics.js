@@ -1,31 +1,44 @@
 
-import { usePlayerStore } from '@/Stores/player';
+import Effects from './Effects.js';
 
-import {
-    buffs,
-    debuffs,
-    applyEffect
-} from './Effects.js';
-
-const playerStore = usePlayerStore();
-const target = playerStore.data;
-
-function getStat(name) {
-    return Number(target.stats[name] ?? 0);
+function getStat(target, name) {
+    return Number(target?.stats?.[name] ?? 0);
 }
 
-function setStat(name, value) {
+function setStat(target, name, value) {
+    if (!target?.stats) return;
     target.stats[name] = String(value);
 }
 
-function consumeMana(cost) {
-    const mana = getStat('Magic');
+function consumeMana(target, cost) {
+    const mana = getStat(target, 'Magic');
 
-    if (mana < cost) return false;
+    if (!target?.stats || mana < cost) return false;
 
-    setStat('Magic', mana - cost);
+    setStat(target, 'Magic', mana - cost);
 
     return true;
+}
+
+function damageTarget(target, amount) {
+    if (!target?.stats) return 0;
+
+    const health = getStat(target, 'Health');
+    const dealt = health > 0
+        ? Math.min(health, Math.max(1, Math.floor(amount)))
+        : 0;
+    setStat(target, 'Health', Math.max(0, health - dealt));
+
+    return dealt;
+}
+
+function applyEffect(target, effectId, collection) {
+    const effect = Effects[effectId];
+    if (!target || !effect) return;
+
+    target[collection] ??= [];
+    target[collection].push({ ...effect });
+    effect.onStart?.(target);
 }
 
 const Spells = {
@@ -35,21 +48,22 @@ const Spells = {
         description: 'Restores health based on your ability and grants a blessing.',
         type: 'holy',
         tags: ['healing', 'support'],
+        manaCost: 3,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            const ability = getStat('Ability');
+        onCast: (_enemy, caster) => {
+            const ability = getStat(caster, 'Ability');
 
-            if (!consumeMana(3)) return false;
+            if (!consumeMana(caster, 3)) return false;
 
-            const health = getStat('Health');
-            const maxHealth = getStat('Max Health');
+            const health = getStat(caster, 'Health');
+            const maxHealth = getStat(caster, 'Max Health');
 
-            setStat('Health', Math.min(health + ability * 2, maxHealth));
+            setStat(caster, 'Health', Math.min(health + ability * 2, maxHealth));
 
-            applyEffect(target, buffs.blessing, 'buff');
+            applyEffect(caster, 'blessing', 'buffs');
 
             return true;
         },
@@ -63,22 +77,18 @@ const Spells = {
         description: 'Launches a blazing fireball that damages the target and inflicts burning.',
         type: 'fire',
         tags: ['offensive', 'damage'],
+        manaCost: 5,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: (enemy) => {
-            const ability = getStat('Ability');
+        onCast: (enemy, caster) => {
+            if (!enemy?.stats || !consumeMana(caster, 5)) return false;
 
-            if (!consumeMana(5)) return false;
+            const dealt = damageTarget(enemy, getStat(caster, 'Ability') * 2);
+            applyEffect(enemy, 'burning', 'debuffs');
 
-            const health = getStat('Health');
-
-            setStat('Health', Math.max(0, health - ability * 2));
-
-            applyEffect(enemy, debuffs.burning, 'debuff');
-
-            return true;
+            return dealt > 0;
         },
 
         onOverload: null,
@@ -90,23 +100,16 @@ const Spells = {
         description: 'Strikes the target with ice, dealing damage and inflicting freeze.',
         type: 'ice',
         tags: ['offensive', 'damage', 'control'],
+        manaCost: 4,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            const ability = getStat('Ability');
+        onCast: (enemy, caster) => {
+            if (!enemy?.stats || !consumeMana(caster, 4)) return false;
 
-            if (!consumeMana(4)) return false;
-
-            const health = getStat('Health');
-
-            setStat(
-                'Health',
-                Math.max(0, health - Math.floor(ability * 1.5))
-            );
-
-            applyEffect(target, debuffs.frozen, 'debuff');
+            damageTarget(enemy, getStat(caster, 'Ability') * 1.5);
+            applyEffect(enemy, 'frozen', 'debuffs');
 
             return true;
         },
@@ -120,21 +123,16 @@ const Spells = {
         description: 'Summons a powerful lightning strike that shocks the target.',
         type: 'lightning',
         tags: ['offensive', 'damage'],
+        manaCost: 7,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            const ability = getStat('Ability');
+        onCast: (enemy, caster) => {
+            if (!enemy?.stats || !consumeMana(caster, 7)) return false;
 
-            if (!consumeMana(7)) return false;
-
-            const health = getStat('Health');
-
-            setStat('Health', Math.max(0, health - ability * 3));
-
-            applyEffect(target, debuffs.shocked, 'debuff');
-
+            damageTarget(enemy, getStat(caster, 'Ability') * 3);
+            applyEffect(enemy, 'shocked', 'debuffs');
             return true;
         },
 
@@ -147,17 +145,19 @@ const Spells = {
         description: 'Restores 5 mana and grants an arcane blessing.',
         type: 'arcane',
         tags: ['support', 'mana'],
+        manaCost: 0,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            const mana = getStat('Magic');
-            const maxMana = getStat('Max Magic');
+        onCast: (_enemy, caster) => {
+            if (!caster?.stats) return false;
 
-            setStat('Magic', Math.min(mana + 5, maxMana));
+            const mana = getStat(caster, 'Magic');
+            const maxMana = getStat(caster, 'Max Magic');
+            setStat(caster, 'Magic', Math.min(mana + 5, maxMana));
 
-            applyEffect(target, buffs.arcaneBlessing, 'buff');
+            applyEffect(caster, 'arcaneBlessing', 'buffs');
 
             return true;
         },
@@ -171,14 +171,15 @@ const Spells = {
         description: 'Enhances physical strength through magical energy.',
         type: 'enhancement',
         tags: ['support', 'buff'],
+        manaCost: 5,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            if (!consumeMana(5)) return false;
+        onCast: (_enemy, caster) => {
+            if (!consumeMana(caster, 5)) return false;
 
-            applyEffect(target, buffs.strength, 'buff');
+            applyEffect(caster, 'strength', 'buffs');
 
             return true;
         },
@@ -192,14 +193,15 @@ const Spells = {
         description: 'Creates a magical shield that improves defense.',
         type: 'enhancement',
         tags: ['support', 'buff'],
+        manaCost: 5,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            if (!consumeMana(5)) return false;
+        onCast: (_enemy, caster) => {
+            if (!consumeMana(caster, 5)) return false;
 
-            applyEffect(target, buffs.magicShield, 'buff');
+            applyEffect(caster, 'magicShield', 'buffs');
 
             return true;
         },
@@ -213,14 +215,19 @@ const Spells = {
         description: 'Weakens the target through dark magic.',
         type: 'dark',
         tags: ['debuff', 'curse'],
+        manaCost: 5,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            if (!consumeMana(5)) return false;
+        onCast: (enemy, caster) => {
+            if (!enemy || !consumeMana(caster, 5)) return false;
 
-            applyEffect(target, debuffs.weakness, 'debuff');
+            applyEffect(enemy, 'weakness', 'debuffs');
+            enemy.stats.Damage = Math.max(
+                1,
+                (Number(enemy.stats.Damage) || 0) - 5
+            );
 
             return true;
         },
@@ -234,19 +241,18 @@ const Spells = {
         description: 'Inflicts a poisonous effect based on your magical ability.',
         type: 'nature',
         tags: ['offensive', 'debuff', 'damage'],
+        manaCost: 6,
 
         onLearn: null,
         onUnlearn: null,
 
-        onCast: () => {
-            const ability = getStat('Ability');
+        onCast: (enemy, caster) => {
+            if (!enemy?.stats || !consumeMana(caster, 6)) return false;
 
-            if (!consumeMana(6)) return false;
+            const ability = getStat(caster, 'Ability');
+            damageTarget(enemy, ability);
 
-            applyEffect(target, {
-                ...debuffs.poison,
-                value: ability
-            }, 'debuff');
+            applyEffect(enemy, 'poison', 'debuffs');
 
             return true;
         },

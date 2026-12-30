@@ -18,6 +18,10 @@ export function completeEvent(result) {
             target.stats['Gold'] = (Number(target.stats['Gold']) || 0) + Number(amount);
             break;
 
+        case 'xp':
+            target.stats['XP'] = (Number(target.stats['XP']) || 0) + Number(amount);
+            break;
+
         case 'damage':
             target.stats['Health'] = Math.max(0, (Number(target.stats['Health']) || 0) - Number(amount));
             break;
