@@ -15,6 +15,7 @@ class Player extends Model
         'stats',
         'skills',
         'images',
+        'weapon',
         'buffs',
         'debuffs',
         'magics',
@@ -30,5 +31,6 @@ class Player extends Model
         'magics' => 'array',
         'curses' => 'array',
         'images' => 'array',
+        'weapon' => 'array',
     ];
 }

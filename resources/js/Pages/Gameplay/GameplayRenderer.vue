@@ -32,8 +32,9 @@ const currentComponent = computed(() => {
 
     if (!type) return null;
 
+    const folder = type === 'Shop' ? 'Merchant' : type;
     const available = Object.keys(components)
-        .filter(path => path.startsWith(`${type}/`));
+        .filter(path => path.startsWith(`${folder}/`));
 
     if (!available.length) return null;
 

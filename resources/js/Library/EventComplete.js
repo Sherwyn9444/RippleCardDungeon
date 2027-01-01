@@ -1,5 +1,6 @@
 import { usePlayerStore } from '@/Stores/player';
 import Effects from './Effects';
+import Weapons from './Weapons';
 export function completeEvent(result) {
 
     const playerStore = usePlayerStore();
@@ -16,6 +17,7 @@ export function completeEvent(result) {
 
         case 'gold':
             target.stats['Gold'] = (Number(target.stats['Gold']) || 0) + Number(amount);
+            target.stats['XP'] = (Number(target.stats['XP']) || 0) + (Number(result.xp) || 0);
             break;
 
         case 'xp':
@@ -28,6 +30,17 @@ export function completeEvent(result) {
 
         case 'item':
             break;
+
+        case 'weapon': {
+            const weapon = Weapons[result.weapon];
+            const gold = Number(target.stats['Gold']) || 0;
+
+            if (weapon && gold >= weapon.price) {
+                target.weapon = weapon.id;
+                target.stats['Gold'] = gold - weapon.price;
+            }
+            break;
+        }
 
         case 'buff':
             target.buffs ??= [];

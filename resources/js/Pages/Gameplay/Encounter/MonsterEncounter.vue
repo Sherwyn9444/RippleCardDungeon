@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { usePlayerStore } from '@/Stores/player';
 import { getRandomEnemy } from '@/Library/Enemy.js';
 import Spells from '@/Library/Magics.js';
+import Weapons from '@/Library/Weapons.js';
 
 const props = defineProps({
     event: Object,
@@ -14,6 +15,11 @@ const playerStore = usePlayerStore();
 const floorLevel = Math.max(1, Number(props.event?.floorNumber) || 1);
 const enemy = ref(getRandomEnemy(floorLevel));
 const selectedSpellId = ref('');
+const equippedWeapon = computed(() => {
+    const weapon = playerStore.data?.weapon;
+    const weaponId = typeof weapon === 'string' ? weapon : weapon?.id;
+    return Weapons[weaponId] ?? null;
+});
 
 const playerHealth = computed(() =>
     Number(playerStore.data?.stats?.Health ?? 0)
@@ -103,13 +109,23 @@ const attackEnemy = () => {
     if (!enemy.value || enemyHealth.value <= 0 || playerHealth.value <= 0) return;
 
     const stats = playerStore.data?.stats ?? {};
-    const damage = Math.max(1, Number(stats.Damage ?? 1) - enemy.value.stats.Defense);
+    const weaponDamage = Number(equippedWeapon.value?.damage ?? 1);
+    const damage = Math.max(
+        1,
+        Number(stats.Damage ?? 1) * weaponDamage - enemy.value.stats.Defense
+    );
     const isCritical = Math.random() * 100 < Number(stats['Critical Chance'] ?? 0);
-    const dealt = isCritical
+    const criticalDamage = isCritical
         ? damage * Number(stats['Critical Value'] ?? 2)
         : damage;
+    const modifiedDamage = equippedWeapon.value?.onDamage(
+        playerStore.data,
+        criticalDamage
+    ) ?? criticalDamage;
+    const dealt = Math.max(1, Number(modifiedDamage) || 0);
 
     enemyHealth.value = Math.max(0, enemyHealth.value - dealt);
+    playerStore.updatePlayer(playerStore.data);
     lastAction.value = isCritical
         ? `Critical hit! You dealt ${dealt} damage.`
         : `You dealt ${dealt} damage.`;

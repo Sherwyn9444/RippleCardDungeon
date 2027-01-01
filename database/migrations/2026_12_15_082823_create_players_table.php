@@ -21,6 +21,7 @@ return new class extends Migration
             $table->json('debuffs')->nullable();
             $table->json('magics')->nullable();
             $table->json('curses')->nullable();
+            $table->json('weapon')->nullable();
             $table->json('images')->nullable();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->timestamps();

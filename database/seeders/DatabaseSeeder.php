@@ -81,6 +81,11 @@ class DatabaseSeeder extends Seeder
                 'type' => 'Challenge',
                 'description' => 'A mysterious challenge stands before you. Prove your strength, intelligence, courage, or luck by completing a special trial. Successful adventurers may receive valuable rewards, while failure could come at a cost.',
             ],
+            [
+                'name' => 'Windfall',
+                'type' => 'Others',
+                'description' => 'You stumble upon a small windfall and receive 10 gold and 10 XP.',
+            ],
         ];
 
         foreach ($events as $event) {

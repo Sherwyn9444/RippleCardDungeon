@@ -171,17 +171,25 @@ const nextFloor = (n = 4) => {
     if (floor.value.length) floorNumber.value += 1;
     gridSize.value = Math.sqrt(n);
 
-    const available = [...(events.data || [])];
+    const available = events.data || [];
+    const encounters = available.filter(
+        event => String(event.type).toLowerCase() === 'encounter'
+    );
+    const others = available.filter(
+        event => String(event.type).toLowerCase() !== 'encounter'
+    );
 
-    floor.value = available
-        .sort(() => Math.random() - 0.5)
-        .slice(0, n)
-        .map(event => ({
-            ...event,
-            floorNumber: floorNumber.value,
-            revealed: false,
-            completed: false,
-        }));
+    floor.value = Array.from({ length: n }, () => {
+        const preferred = Math.random() < 0.35 ? encounters : others;
+        const pool = preferred.length ? preferred : available;
+
+        return pool[Math.floor(Math.random() * pool.length)];
+    }).filter(Boolean).map(event => ({
+        ...event,
+        floorNumber: floorNumber.value,
+        revealed: false,
+        completed: false,
+    }));
 };
 
 const openEvent = (event) => {
